@@ -1,4 +1,4 @@
-package com.madao.moneytracker;
+package com.madao.hulujizhang;
 
 import com.getcapacitor.BridgeActivity;
 

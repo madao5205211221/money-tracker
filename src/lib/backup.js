@@ -27,7 +27,7 @@ export function backupFileName(date = new Date()) {
   const d = String(date.getDate()).padStart(2, '0')
   const hh = String(date.getHours()).padStart(2, '0')
   const mm = String(date.getMinutes()).padStart(2, '0')
-  return `阿英记账备份-${y}${m}${d}-${hh}${mm}.json`
+  return `葫芦记账备份-${y}${m}${d}-${hh}${mm}.json`
 }
 
 /* ---------- 浏览器：普通下载 ---------- */
@@ -106,7 +106,7 @@ export async function exportBackup(records, { share = true } = {}) {
     try {
       const { Share } = await import('@capacitor/share')
       await Share.share({
-        title: '阿英记账备份',
+        title: '葫芦记账备份',
         text: `备份文件：${filename}`,
         url: info.uri,
         dialogTitle: '把备份保存或发送到…',
@@ -126,7 +126,7 @@ export async function exportBackup(records, { share = true } = {}) {
 export async function shareBackupFile(uri, filename) {
   const { Share } = await import('@capacitor/share')
   await Share.share({
-    title: '阿英记账备份',
+    title: '葫芦记账备份',
     text: `备份文件：${filename}`,
     url: uri,
     dialogTitle: '把备份保存或发送到…',

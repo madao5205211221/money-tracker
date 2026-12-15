@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成阿英记账的安卓自适应图标 + 传统图标（铺满，无绿边）。
+"""生成葫芦记账的安卓自适应图标 + 传统图标（铺满）。
 
 策略：
   - 自适应图标 (adaptive icon) 由 background + foreground 两层组成。
@@ -10,17 +10,17 @@
 """
 import os
 from PIL import Image, ImageDraw
+import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, 'android', 'app', 'src', 'main', 'res')
 CACHE = os.path.join(ROOT, 'assets')
 
-# 源裁剪图（用户指定：头部特写那张）
-SRC = r'C:\Users\lxy\Desktop\1790732338933.png'
+# 源图（用户给的星星图标，白底）
+SRC = r'C:\Users\lxy\.workbuddy\clipboard-images\clipboard-2026-12-15T06-19-20-428Z-ef5946b8.png'
 
-# 裁剪窗口（相对原图宽高的比例）—— 头部特写，居中取正方形
-#   x: 0.10 ~ 0.92   y: 0.06 ~ 0.88
-BOX = (0.10, 0.06, 0.92, 0.88)
+# 截图自带一圈深色细边框，先裁掉这么多像素
+BORDER = 6
 
 # 自适应图标规范
 ADAPTIVE_TOTAL = 108   # 规范基准
@@ -30,27 +30,28 @@ ADAPTIVE_VISIBLE = 72  # 圆形/方形可见直径
 FG_CONTENT = 96
 
 
-def square_crop(im, box):
-    """按比例框裁出正方形（以中心为准外扩到正方形）。"""
-    w, h = im.size
-    x0, y0, x1, y1 = box
-    left, top = int(w * x0), int(h * y0)
-    right, bottom = int(w * x1), int(h * y1)
-    cw, ch = right - left, bottom - top
-    side = min(cw, ch)
-    # 以裁剪框中心为基准取正方形
-    cx, cy = (left + right) // 2, (top + bottom) // 2
-    left = cx - side // 2
-    top = cy - side // 2
-    left = max(0, min(left, w - side))
-    top = max(0, min(top, h - side))
-    return im.crop((left, top, left + side, top + side))
-
-
 def build_master():
+    """源图 → 1024x1024 主图（去边框、补成正方形、主体居中）。"""
     im = Image.open(SRC).convert('RGB')
-    sq = square_crop(im, BOX)
-    print('square crop:', sq.size)
+    if BORDER:
+        w, h = im.size
+        im = im.crop((BORDER, BORDER, w - BORDER, h - BORDER))
+
+    w, h = im.size
+    side = max(w, h)
+
+    # 用「非白像素」的包围盒找视觉中心，把主体摆到正方形正中
+    gray = np.array(im.convert('L'))
+    ys, xs = np.where(gray < 250)
+    cx = (xs.min() + xs.max()) / 2 if len(xs) else w / 2
+    cy = (ys.min() + ys.max()) / 2 if len(ys) else h / 2
+
+    sq = Image.new('RGB', (side, side), (255, 255, 255))
+    ox = int(round(side / 2 - cx))
+    oy = int(round(side / 2 - cy))
+    sq.paste(im, (ox, oy))
+    print('border-cropped:', (w, h), '→ square:', (side, side), 'offset:', (ox, oy))
+
     master = sq.resize((1024, 1024), Image.LANCZOS)
     master.save(os.path.join(CACHE, 'icon_master.png'))
     return master
@@ -105,15 +106,13 @@ def main():
         print(f'{name}: total={total} content={content}')
 
     # 自适应背景：同一张图放大，确保任何裁切下都不会露纯色边
-    # （也可用纯色，但铺满要求下图片更稳）
     bgs = Image.new('RGB', (1024, 1024))
-    # 放大到 108 的 1.12 倍再居中裁，避免边缘拉伸
     zoom = master.resize((1147, 1147), Image.LANCZOS)
     bgs.paste(zoom, (-62, -62))
     bgs.save(os.path.join(CACHE, 'icon_background.png'))
 
-    # 启动图（splash）：居中留白版本保持原逻辑，简单铺一张
-    splash = Image.new('RGB', (2732, 2732), (247, 244, 239))
+    # 启动图（splash）：居中留白
+    splash = Image.new('RGB', (2732, 2732), (255, 255, 255))
     s = master.resize((900, 900), Image.LANCZOS)
     splash.paste(s, ((2732 - 900) // 2, (2732 - 900) // 2))
     splash.save(os.path.join(CACHE, 'splash.png'))

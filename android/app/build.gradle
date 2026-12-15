@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.madao.moneytracker"
+    namespace = "com.madao.hulujizhang"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.madao.moneytracker"
+        applicationId "com.madao.hulujizhang"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
